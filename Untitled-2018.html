@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>InterviewProX</title>
+
+<!-- TensorFlow + Pose Detection -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.3.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection"></script>
+
+<!-- Lottie -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.9.4/lottie.min.js"></script>
+
+<style>
+    body {
+        margin:0;
+        background:#eef1f7;
+        font-family:Poppins, sans-serif;
+    }
+    .page { display:none; }
+
+    /* ======================================================
+       INTRO PAGE
+    ====================================================== */
+    #introPage {
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        height:100vh;
+        position:relative;
+        overflow:hidden;
+    }
+    .intro-content {
+        z-index:5;
+        text-align:center;
+        color:white;
+    }
+    .animated-bg {
+        position:absolute;
+        width:100%;height:100%;
+        background:linear-gradient(120deg,#4a00e0,#8e2de2);
+        animation:bgMove 10s infinite alternate;
+    }
+    @keyframes bgMove {
+        0%{ filter:brightness(0.8); }
+        100%{ filter:brightness(1.2); }
+    }
+    .header-bar h1 {
+        font-size:48px;
+        margin:0;
+        font-weight:700;
+    }
+    .intro-title {
+        font-size:28px;
+        margin-top:20px;
+        font-weight:600;
+    }
+    .startBtn {
+        padding:14px 30px;
+        font-size:18px;
+        border:none;
+        margin-top:25px;
+        border-radius:40px;
+        cursor:pointer;
+        background:white;
+        color:#4a00e0;
+        font-weight:600;
+        transition:0.3s;
+    }
+    .startBtn:hover { transform:scale(1.08); }
+
+    /* ======================================================
+       LOGIN PAGE
+    ====================================================== */
+    .card {
+        background:white;
+        padding:30px;
+        width:340px;
+        margin:auto;
+        margin-top:60px;
+        border-radius:15px;
+        box-shadow:0 0 12px rgba(0,0,0,0.1);
+    }
+    input {
+        width:100%;
+        padding:12px;
+        border-radius:10px;
+        border:1px solid #ccc;
+        margin-top:15px;
+    }
+    button {
+        width:100%;
+        padding:12px;
+        background:#4a00e0;
+        color:white;
+        border:none;
+        margin-top:15px;
+        border-radius:10px;
+        cursor:pointer;
+    }
+
+    /* ======================================================
+       INTERVIEW TYPE PAGE (B4 STYLE)
+    ====================================================== */
+    #typePage {
+        padding:30px;
+        text-align:center;
+    }
+    .type-container {
+        display:flex;
+        justify-content:center;
+        gap:40px;
+        margin-top:40px;
+    }
+    .type-btn {
+        width:130px;
+        height:130px;
+        border-radius:50%;
+        background:white;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        cursor:pointer;
+        box-shadow:0 0 12px rgba(0,0,0,0.1);
+        transition:0.3s;
+        flex-direction:column;
+        font-weight:600;
+        font-size:14px;
+    }
+    .type-btn:hover {
+        transform:scale(1.1);
+        background:#e9e3ff;
+    }
+    .type-btn img {
+        width:50px;
+        margin-bottom:8px;
+    }
+
+    /* ======================================================
+       LANGUAGE PAGE
+    ====================================================== */
+    #langPage { text-align:center; padding:50px; }
+    .lang-btn {
+        padding:15px 30px;
+        font-size:18px;
+        margin:20px;
+        border-radius:10px;
+        border:none;
+        cursor:pointer;
+        background:#4a00e0;
+        color:white;
+    }
+
+    /* ======================================================
+       INTERVIEW PAGE
+    ====================================================== */
+    #interviewPage { padding:20px; }
+
+    #avatar {
+        display:block;
+        margin:auto;
+    }
+    #videoPreview {
+        width:350px;
+        border-radius:12px;
+        background:black;
+        margin-top:15px;
+    }
+
+    #answerText, #questionText {
+        background:white; padding:15px;
+        border-radius:10px; margin-top:10px;
+        min-height:60px;
+    }
+
+</style>
+</head>
+<body>
+
+<!-- ======================================================
+     🔵 INTRO PAGE
+====================================================== -->
+<div id="introPage" class="page" style="display:flex;">
+    <div class="animated-bg"></div>
+
+    <div class="intro-content">
+        <div class="header-bar">
+            <h1>InterviewProX</h1>
+            <p>AI-Powered Real-Time Interview Feedback</p>
+        </div>
+
+        <div id="lottieContainer" style="width:230px;margin:auto;"></div>
+
+        <h2 class="intro-title">
+            🚀 Prepare For Interviews Like a Pro
+        </h2>
+
+        <button class="startBtn" onclick="goToLogin()">Start Your Journey →</button>
+    </div>
+</div>
+
+<!-- ======================================================
+     🟣 LOGIN
+====================================================== -->
+<div id="loginPage" class="page">
+    <div class="card">
+        <h2 style="text-align:center;">Login</h2>
+        <input id="loginEmail" type="email" placeholder="Email">
+        <input id="loginPass" type="password" placeholder="Password">
+        <button onclick="login()">Login</button>
+
+        <p style="text-align:center;margin-top:10px;">
+            No account? <a href="#" onclick="showSignup()">Sign up</a>
+        </p>
+    </div>
+</div>
+
+<!-- ======================================================
+     🟢 SIGNUP
+====================================================== -->
+<div id="signupPage" class="page">
+    <div class="card">
+        <h2 style="text-align:center;">Sign Up</h2>
+        <input id="signupEmail" type="email" placeholder="Email">
+        <input id="signupPass" type="password" placeholder="Password">
+        <button onclick="signup()">Create Account</button>
+        <p style="text-align:center;margin-top:10px;">
+            Have an account? <a href="#" onclick="showLogin()">Login</a>
+        </p>
+    </div>
+</div>
+
+<!-- ======================================================
+     🟦 INTERVIEW TYPE (B4)
+====================================================== -->
+<div id="typePage" class="page">
+    <h2>Select Interview Type</h2>
+
+    <div class="type-container">
+        <div class="type-btn" onclick="selectInterview('hr')">
+            <img src="https://cdn-icons-png.flaticon.com/512/1995/1995515.png">
+            HR
+        </div>
+
+        <div class="type-btn" onclick="selectInterview('technical')">
+            <img src="https://cdn-icons-png.flaticon.com/512/906/906343.png">
+            Technical
+        </div>
+
+        <div class="type-btn" onclick="selectInterview('beginner')">
+            <img src="https://cdn-icons-png.flaticon.com/512/3135/3135789.png">
+            Beginner
+        </div>
+    </div>
+</div>
+
+<!-- ======================================================
+     🟡 LANGUAGE PAGE
+====================================================== -->
+<div id="langPage" class="page">
+    <h2>Select Interview Language</h2>
+
+    <button class="lang-btn" onclick="setLanguage('en')">English</button>
+    <button class="lang-btn" onclick="setLanguage('te')">Telugu</button>
+</div>
+
+<!-- ======================================================
+     🔴 INTERVIEW PAGE
+====================================================== -->
+<div id="interviewPage" class="page">
+
+    <div style="text-align:right;">
+        <button style="width:120px;background:#444;" onclick="logout()">Logout</button>
+    </div>
+
+    <h2 style="text-align:center;">Interview</h2>
+
+    <!-- Avatar -->
+    <canvas id="avatar" width="180" height="180"></canvas>
+
+    <!-- Camera -->
+    <div style="text-align:center;">
+        <video id="videoPreview" autoplay muted playsinline></video>
+    </div>
+
+    <div id="postureStatus" style="
+        background:white;padding:12px;border-radius:10px;
+        margin-top:10px;text-align:center;
+    ">Initializing posture AI...</div>
+
+    <h3>Question:</h3>
+    <div id="questionText"></div>
+
+    <h3>Your Answer:</h3>
+    <div id="answerText"></div>
+
+    <div style="text-align:center;margin-top:25px;">
+        <button id="micBtn" style="width:180px;" onclick="toggleMic()">🎤 Start Speaking</button>
+        <button style="width:180px;" onclick="nextQuestion()">Next Question</button>
+        <button style="width:180px;" onclick="endInterview()">Finish</button>
+    </div>
+
+    <div id="scoreBox" style="
+        background:white;padding:20px;margin-top:25px;border-radius:15px;
+        display:none;
+    "></div>
+</div>
+
+<script>
+/* ======================================================
+   PAGE NAVIGATION
+====================================================== */
+function showPage(id) {
+    document.querySelectorAll(".page").forEach(p => p.style.display="none");
+    document.getElementById(id).style.display="block";
+}
+
+function goToLogin() { showPage("loginPage"); }
+function showSignup() { showPage("signupPage"); }
+function showLogin() { showPage("loginPage"); }
+
+/* ======================================================
+   AUTH SYSTEM (FAKE LOGIN A2)
+====================================================== */
+function signup() {
+    if (!signupEmail.value || !signupPass.value) return alert("Fill all fields");
+    if (localStorage.getItem(signupEmail.value)) return alert("Account exists");
+
+    localStorage.setItem(signupEmail.value, signupPass.value);
+    alert("Signup successful!");
+    showLogin();
+}
+
+function login() {
+    let email = loginEmail.value;
+    let pass = loginPass.value;
+
+    if (localStorage.getItem(email) === pass) {
+        localStorage.setItem("currentUser", email);
+        showPage("typePage");
+    } else alert("Invalid login");
+}
+
+function logout() {
+    localStorage.removeItem("currentUser");
+    showPage("loginPage");
+}
+
+/* ======================================================
+   INTERVIEW TYPE SELECTION
+====================================================== */
+let selectedType = "";
+
+function selectInterview(type) {
+    selectedType = type;
+    showPage("langPage");
+}
+
+/* ======================================================
+   QUESTION BANKS
+====================================================== */
+let currentLanguage="en";
+let index=0;
+let questions=[];
+
+const hr_en=[
+    "Tell me about yourself.",
+    "Why do you want this job?",
+    "What is your greatest strength?",
+    "Where do you see yourself in 5 years?"
+];
+const tech_en=[
+    "Explain OOP concepts.",
+    "What is a database index?",
+    "What is an API?",
+    "Explain polymorphism."
+];
+const beg_en=[
+    "What is HTML?",
+    "What is a variable?",
+    "What is the internet?",
+    "What is debugging?"
+];
+
+const hr_te=[
+    "మీ గురించి చెప్పండి.",
+    "ఈ ఉద్యోగం ఎందుకు కావాలి?",
+    "మీ బలం ఏమిటి?",
+    "5 సంవత్సరాలలో మీ లక్ష్యం ఏమిటి?"
+];
+const tech_te=[
+    "OOPs వివరించండి.",
+    "డేటాబేస్ ఇండెక్స్ అంటే ఏమిటి?",
+    "API అంటే ఏమిటి?",
+    "పాలీమార్ఫిజం అంటే ఏమిటి?"
+];
+const beg_te=[
+    "HTML అంటే ఏమిటి?",
+    "వేరియబుల్ అంటే ఏమిటి?",
+    "ఇంటర్నెట్ అంటే ఏమిటి?",
+    "డీబగ్గింగ్ అంటే ఏమిటి?"
+];
+
+function setLanguage(lang) {
+    currentLanguage=lang;
+
+    if (selectedType==="hr")
+        questions = lang==="en" ? hr_en : hr_te;
+
+    else if (selectedType==="technical")
+        questions = lang==="en" ? tech_en : tech_te;
+
+    else
+        questions = lang==="en" ? beg_en : beg_te;
+
+    index=0;
+
+    showPage("interviewPage");
+    loadQuestion();
+}
+
+/* ======================================================
+   CAMERA + POSE
+====================================================== */
+let poseDetector;
+async function startCamera() {
+    const stream = await navigator.mediaDevices.getUserMedia({video:true});
+    videoPreview.srcObject=stream;
+}
+startCamera();
+
+async function loadModel() {
+    await tf.ready();
+    poseDetector = await poseDetection.createDetector(
+        poseDetection.SupportedModels.BlazePose,
+        {runtime:"tfjs"}
+    );
+    scanPosture();
+}
+loadModel();
+
+function midpoint(a,b){ return (a+b)/2; }
+
+async function scanPosture() {
+    if (!poseDetector) return requestAnimationFrame(scanPosture);
+
+    try {
+        const pose = await poseDetector.estimatePoses(videoPreview);
+        if (pose.length) {
+            const k = pose[0].keypoints;
+            const left=k.find(p=>p.name==="left_shoulder");
+            const right=k.find(p=>p.name==="right_shoulder");
+            const nose=k.find(p=>p.name==="nose");
+
+            if(left&&right&&nose){
+                let tilt=Math.abs(left.y-right.y);
+                let lean=nose.y - midpoint(left.y,right.y);
+
+                if(tilt>40) postureStatus.innerText="❌ Sit Straight";
+                else if(lean>40) postureStatus.innerText="⚠ Leaning Forward";
+                else postureStatus.innerText="✅ Good Posture";
+            }
+        }
+    } catch {}
+
+    requestAnimationFrame(scanPosture);
+}
+
+/* ======================================================
+   SPEECH TO TEXT + SPEAKING
+====================================================== */
+let recognition = new webkitSpeechRecognition();
+let recognizing=false;
+recognition.continuous=true;
+
+recognition.onresult=e=>{
+    let text="";
+    for(let i=0;i<e.results.length;i++)
+        text+=e.results[i][0].transcript;
+
+    answerText.innerText=text;
+};
+
+function toggleMic() {
+    if(!recognizing){
+        recognition.lang=currentLanguage==="te"?"te-IN":"en-US";
+        recognition.start();
+        recognizing=true;
+        micBtn.innerText="🛑 Stop";
+    } else {
+        recognition.stop();
+        recognizing=false;
+        micBtn.innerText="🎤 Start Speaking";
+    }
+}
+
+function speak(text){
+    let msg=new SpeechSynthesisUtterance(text);
+    msg.lang=currentLanguage==="te"?"te-IN":"en-US";
+    speechSynthesis.speak(msg);
+}
+
+/* ======================================================
+   INTERVIEW FLOW
+====================================================== */
+function loadQuestion() {
+    if(index>=questions.length) return endInterview();
+    questionText.innerText=questions[index];
+    speak(questions[index]);
+}
+
+function nextQuestion() {
+    index++;
+    loadQuestion();
+}
+
+function endInterview() {
+    recognition.stop();
+
+    scoreBox.style.display="block";
+    scoreBox.innerHTML=`
+        <h3>Interview Completed!</h3>
+        <p>Your performance looks promising.</p>
+        <p>Thank you!</p>
+    `;
+}
+
+/* ======================================================
+   AVATAR ANIMATION
+====================================================== */
+const ctx = avatar.getContext("2d");
+let open=false;
+
+function drawAvatar() {
+    ctx.clearRect(0,0,200,200);
+    ctx.fillStyle="#673ab7";
+    ctx.beginPath();
+    ctx.arc(90,90,70,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle="white";
+    ctx.beginPath(); ctx.arc(60,70,13,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(120,70,13,0,Math.PI*2); ctx.fill();
+
+    ctx.fillRect(60,open?120:130,60,open?20:10);
+    open=!open;
+    requestAnimationFrame(drawAvatar);
+}
+drawAvatar();
+
+/* ======================================================
+   LOTTIE INTRO AVATAR
+====================================================== */
+lottie.loadAnimation({
+    container: document.getElementById("lottieContainer"),
+    renderer:"svg",
+    loop:true,
+    autoplay:true,
+    path:"https://assets9.lottiefiles.com/packages/lf20_tutvdkg0.json"
+});
+</script>
+
+</body>
+</html>
